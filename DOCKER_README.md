@@ -55,9 +55,9 @@ start a MongoDB container. Fill in all backend settings from the
 `TYPESENSE_API_KEY`. The same key is used by the backend and Typesense container.
 
 ```bash
-docker compose --env-file backend/env/.env -f docker-compose.prod.yml up --build -d
-docker compose --env-file backend/env/.env -f docker-compose.prod.yml logs -f
-docker compose --env-file backend/env/.env -f docker-compose.prod.yml down
+docker compose -f docker-compose.prod.yml up --build -d
+docker compose -f docker-compose.prod.yml logs -f
+docker compose -f docker-compose.prod.yml down
 ```
 
 - Frontend and rate-limited API: `http://localhost:1002` and `/api/v1/`.

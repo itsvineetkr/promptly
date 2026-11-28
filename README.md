@@ -137,10 +137,11 @@ to your dashboard origin. For local production testing, both URLs can be
 URLs receive rate limiting. If using a separate API domain, route it to port
 `1002`, too. Production dashboard requests use same-origin `/api/v1`.
 
-Pass the env file to Compose so it can also configure Typesense:
+Both backend and Typesense load `backend/env/.env` through Compose `env_file`;
+no extra `--env-file` flag is needed:
 
 ```bash
-docker compose --env-file backend/env/.env -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 | Production service | Host port | Container port |
@@ -184,8 +185,8 @@ containers each have their own counters. No database or backend changes are need
 Rebuild the production frontend image to apply the image/configuration changes:
 
 ```bash
-docker compose --env-file backend/env/.env -f docker-compose.prod.yml up -d --build frontend
-docker compose --env-file backend/env/.env -f docker-compose.prod.yml exec frontend nginx -t
+docker compose -f docker-compose.prod.yml up -d --build frontend
+docker compose -f docker-compose.prod.yml exec frontend nginx -t
 ```
 
 This applies only to traffic passing through this proxy. Point dashboard and

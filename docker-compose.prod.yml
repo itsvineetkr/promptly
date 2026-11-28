@@ -39,8 +39,8 @@ services:
     image: typesense/typesense:29.0
     container_name: fullstack_typesense_prod
     restart: always
-    environment:
-      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?Set TYPESENSE_API_KEY in backend/env/.env and pass --env-file backend/env/.env}
+    env_file:
+      - ./backend/env/.env
     ports:
       - "8108:8108"
     volumes:
