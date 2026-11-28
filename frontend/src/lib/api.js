@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "http://localhost:1001/api/v1",
+  baseURL: "https://promptlyback.vineetkr.me/api/v1",
 });
 
 export const setAuthToken = (token) => {
