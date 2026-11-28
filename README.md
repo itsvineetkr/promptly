@@ -128,6 +128,48 @@ You'll still need a running Typesense instance; the easiest way is `docker compo
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
+### API rate limiting (Nginx / OpenResty)
+
+The production proxy uses OpenResty (Nginx with Lua) to allow **20 requests per IP
+in a one-hour window**. The first request starts the window. The 21st request
+within that window starts a **four-hour block**, returning HTTP **429** with a
+`Retry-After` header in seconds. Requests during the block do not extend it.
+After the block expires, the IP gets a fresh allowance. If the limit is not
+exceeded, the hourly window expires normally.
+
+Set these parameters in the `/api/` location in **`nginx.conf`**:
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `$api_request_limit` | `20` | Requests allowed per IP in each window. |
+| `$api_window_seconds` | `3600` | Counting window: one hour. |
+| `$api_block_seconds` | `14400` | Block duration: four hours. |
+
+Use positive integers. The enforcement code is in `nginx/api_rate_limit.lua`.
+All `/api/` requests count, including widget scripts, preflights, and requests
+that later fail in the backend. Frontend pages and static assets are unaffected.
+Browser refreshes, cleared cookies, and new sessions do not reset the limit.
+Visitors sharing a public IP share the allowance.
+
+State is shared across Nginx workers and survives a graceful Nginx reload, but
+resets when the proxy container restarts or is recreated. Multiple proxy
+containers each have their own counters. No database or backend changes are needed.
+
+Rebuild the production frontend image to apply the image/configuration changes:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build frontend
+docker compose -f docker-compose.prod.yml exec frontend nginx -t
+```
+
+This applies only to traffic passing through this proxy. Point dashboard and
+widget API URLs at it; direct backend calls (including development port `1001`)
+bypass the limit. Production Compose keeps backend port `8000` internal.
+If another proxy or CDN sits in front, configure Nginx's real-IP module with
+that proxy's trusted addresses; do not trust arbitrary client-supplied
+`X-Forwarded-For` headers. Cross-origin browsers may show a CORS error for a
+proxy-generated 429 because it does not pass through the backend's CORS middleware.
+
 ## API reference
 
 Base path: `/api/v1` — interactive docs at `/api/v1/docs`.
