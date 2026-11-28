@@ -24,7 +24,7 @@ export function NavigationBar({ loggedIn, onLogout }) {
         </Link>
 
         <div className="flex items-center gap-1">
-          <a
+	  <a
             href="https://github.com/itsvineetkr/promptly"
             target="_blank"
             rel="noopener noreferrer"
