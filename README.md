@@ -122,11 +122,37 @@ You'll still need a running Typesense instance; the easiest way is `docker compo
 
 ### Production
 
-`docker-compose.prod.yml` builds the frontend as static files served by Nginx (see `nginx.conf`) and runs the backend without hot reload:
+`docker-compose.prod.yml` runs the frontend/Nginx, backend, and Typesense containers.
+MongoDB runs in **Atlas**; no MongoDB container is started.
+
+Set `MONGODB_URI` to your Atlas connection string in `backend/env/.env`, along with
+`MONGODB_DB_NAME` and the other settings shown above. Allow the production server's
+IP in Atlas network access. Set a strong `TYPESENSE_API_KEY`; the backend and
+Typesense container use the same value. Typesense data persists in a Docker volume.
+
+For production, set `FRONTEND_URL` and `BACKEND_URL` to your public frontend/proxy
+URL (for example, `https://promptly.vineetkr.me`), and set `BACKEND_CORS_ORIGINS`
+to your dashboard origin. For local production testing, both URLs can be
+`http://localhost:1002`. `BACKEND_URL` must point through Nginx so generated widget
+URLs receive rate limiting. If using a separate API domain, route it to port
+`1002`, too. Production dashboard requests use same-origin `/api/v1`.
+
+Pass the env file to Compose so it can also configure Typesense:
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build
+docker compose --env-file backend/env/.env -f docker-compose.prod.yml up -d --build
 ```
+
+| Production service | Host port | Container port |
+|---|---|---|
+| Frontend + rate-limited API | `1002` | `80` |
+| Backend (localhost only) | `1001` | `8000` |
+| Typesense | `8108` | `8108` |
+
+The backend's host binding is `127.0.0.1:1001`, keeping direct backend access local.
+Public traffic should enter through port `1002` to enforce rate limiting. Internal
+Nginx-to-backend traffic still uses `backend:8000`. Port mappings are configured in
+`docker-compose.prod.yml`.
 
 ### API rate limiting (Nginx / OpenResty)
 
@@ -158,13 +184,13 @@ containers each have their own counters. No database or backend changes are need
 Rebuild the production frontend image to apply the image/configuration changes:
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build frontend
-docker compose -f docker-compose.prod.yml exec frontend nginx -t
+docker compose --env-file backend/env/.env -f docker-compose.prod.yml up -d --build frontend
+docker compose --env-file backend/env/.env -f docker-compose.prod.yml exec frontend nginx -t
 ```
 
 This applies only to traffic passing through this proxy. Point dashboard and
 widget API URLs at it; direct backend calls (including development port `1001`)
-bypass the limit. Production Compose keeps backend port `8000` internal.
+bypass the limit. Production Compose binds backend port `1001` to localhost only.
 If another proxy or CDN sits in front, configure Nginx's real-IP module with
 that proxy's trusted addresses; do not trust arbitrary client-supplied
 `X-Forwarded-For` headers. Cross-origin browsers may show a CORS error for a

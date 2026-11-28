@@ -49,28 +49,25 @@ docker-compose down -v
 
 ## Production Deployment
 
-### Environment Variables
-Create a `.env` file in the root directory:
-```env
-MONGO_ROOT_PASSWORD=your-secure-mongo-password
-SECRET_KEY=your-super-secret-jwt-key
-```
+Use MongoDB Atlas via `MONGODB_URI` in `backend/env/.env`; production does not
+start a MongoDB container. Fill in all backend settings from the
+[main README](README.md#production), including `MONGODB_DB_NAME` and a strong
+`TYPESENSE_API_KEY`. The same key is used by the backend and Typesense container.
 
-### Deploy to production
 ```bash
-# Build and run production containers
-docker-compose -f docker-compose.prod.yml up --build -d
-
-# Check logs
-docker-compose -f docker-compose.prod.yml logs -f
-
-# Stop production
-docker-compose -f docker-compose.prod.yml down
+docker compose --env-file backend/env/.env -f docker-compose.prod.yml up --build -d
+docker compose --env-file backend/env/.env -f docker-compose.prod.yml logs -f
+docker compose --env-file backend/env/.env -f docker-compose.prod.yml down
 ```
 
-### Production Access
-- **Application**: http://localhost (port 80)
-- **API**: http://localhost/api/v1/
+- Frontend and rate-limited API: `http://localhost:1002` and `/api/v1/`.
+- Direct backend: `http://127.0.0.1:1001` (localhost only; bypasses rate limiting).
+- Typesense: port `8108`, with persistent data in the `typesense_data` volume.
+
+Route public frontend/API domains to port `1002`. Set `BACKEND_URL` to that public
+proxy URL so embedded widgets also use rate limiting. Set `FRONTEND_URL` and
+`BACKEND_CORS_ORIGINS` to the dashboard origin. For local production testing, use
+`http://localhost:1002` for both URLs.
 
 ## Individual Service Management
 

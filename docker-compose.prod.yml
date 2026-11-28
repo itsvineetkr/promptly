@@ -1,23 +1,4 @@
-version: '3.8'
-
 services:
-  # MongoDB Database
-  mongodb:
-    image: mongo:7.0
-    container_name: fullstack_mongodb_prod
-    restart: always
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-password123}
-    volumes:
-      - mongodb_data:/data/db
-    networks:
-      - fullstack-network
-    # Only expose internally, not to host
-    expose:
-      - "27017"
-
-  # FastAPI Backend
   backend:
     build:
       context: .
@@ -25,23 +6,21 @@ services:
       target: backend
     container_name: fullstack_backend_prod
     restart: always
+    env_file:
+      - ./backend/env/.env
     environment:
-      - PROJECT_NAME=Backend
-      - API_STR=api
-      - API_VERSION=v1
-      - ALL_CORS_ORIGINS=["http://localhost", "https://yourdomain.com"]
-      - SERVICE_PORT=8000
-      - MONGODB_URI=mongodb://admin:${MONGO_ROOT_PASSWORD:-password123}@mongodb:27017
-      - SECRET_KEY=${SECRET_KEY:-your-super-secret-key-change-this-in-production}
+      SERVICE_PORT: "8000"
+      TYPESENSE_HOST: typesense
+      TYPESENSE_PORT: "8108"
+      TYPESENSE_PROTOCOL: http
+    ports:
+      # Local access only; public API traffic should go through Nginx on 1002.
+      - "127.0.0.1:1001:8000"
     depends_on:
-      - mongodb
+      - typesense
     networks:
       - fullstack-network
-    # Only expose internally, not to host
-    expose:
-      - "8000"
 
-  # Nginx Reverse Proxy + Frontend
   frontend:
     build:
       context: .
@@ -50,18 +29,28 @@ services:
     container_name: fullstack_frontend_prod
     restart: always
     ports:
-      - "80:80"
-      - "443:443"
+      - "1002:80"
     depends_on:
       - backend
     networks:
       - fullstack-network
+
+  typesense:
+    image: typesense/typesense:29.0
+    container_name: fullstack_typesense_prod
+    restart: always
+    environment:
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?Set TYPESENSE_API_KEY in backend/env/.env and pass --env-file backend/env/.env}
+    ports:
+      - "8108:8108"
     volumes:
-      # Mount SSL certificates if needed
-      - ./ssl:/etc/nginx/ssl:ro
+      - typesense_data:/data
+    command: ["--data-dir=/data"]
+    networks:
+      - fullstack-network
 
 volumes:
-  mongodb_data:
+  typesense_data:
 
 networks:
   fullstack-network:
